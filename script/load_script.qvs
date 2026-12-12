@@ -1,0 +1,146 @@
+///$tab Main
+SET ThousandSep=' ';
+SET DecimalSep=',';
+SET MoneyThousandSep=' ';
+SET MoneyDecimalSep=',';
+SET MoneyFormat='# ##0,00 €;-# ##0,00 €';
+SET TimeFormat='hh:mm:ss';
+SET DateFormat='DD/MM/YYYY';
+SET TimestampFormat='DD/MM/YYYY hh:mm:ss[.fff]';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET FirstMonthOfYear=1;
+SET CollationLocale='fr-FR';
+SET CreateSearchIndexOnReload=1;
+SET MonthNames='janv.;févr.;mars;avr.;mai;juin;juil.;août;sept.;oct.;nov.;déc.';
+SET LongMonthNames='janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre';
+SET DayNames='lun.;mar.;mer.;jeu.;ven.;sam.;dim.';
+SET LongDayNames='lundi;mardi;mercredi;jeudi;vendredi;samedi;dimanche';
+SET NumericalAbbreviation='3:k;6:M;9:G;12:T;15:P;18:E;21:Z;24:Y;-3:m;-6:μ;-9:n;-12:p;-15:f;-18:a;-21:z;-24:y';
+
+// Chemin des fichiers source
+SET vSource = 'lib://DataFiles/';
+
+///$tab CLIENT
+CLIENT:
+LOAD
+    CLT_ID,
+    PNOM & ' ' & NOM  AS Client,          // nouveau champ : Prénom + Nom
+    NOM               AS CLT_NOM,
+    PNOM              AS CLT_PNOM,
+    ADR               AS CLT_ADR,
+    VILLE             AS [Ville client],
+    ETAT              AS CLT_ETAT,
+    CP                AS CLT_CP,
+    TEL               AS CLT_TEL,
+    REG_ID,
+    VENDEUR                               // = EMP_ID de la table EMPLOYE
+FROM [$(vSource)EXAMEN_CLIENT.xlsx]
+(ooxml, embedded labels, table is CLIENT);
+
+///$tab COMMANDE
+COMMANDE:
+LOAD
+    COMM_ID,
+    CLT_ID,
+    Date(COMM_DATE)   AS COMM_DATE,
+    Year(COMM_DATE)   AS Année,
+    Month(COMM_DATE)  AS Mois,
+    Day(COMM_DATE)    AS Jour
+FROM [$(vSource)EXAMEN_COMMANDE.xlsx]
+(ooxml, embedded labels, table is COMMANDE);
+
+///$tab COMMANDE_LIG
+COMMANDE_LIG:
+LOAD
+    COMM_ID,
+    PROD_ID,
+    COUL_ID,
+    LC_QUANT
+FROM [$(vSource)EXAMEN_COMMANDE_LIG.xlsx]
+(ooxml, embedded labels, table is COMMANDE_LIG);
+
+///$tab PRODUIT
+PRODUIT:
+LOAD
+    PROD_ID,
+    NOM               AS Produit,
+    PRIX,
+    FAM_ID,
+    PAYS_ID           AS PAYS_FAB_ID      // pays de fabrication
+FROM [$(vSource)EXAMEN_PRODUIT.xlsx]
+(ooxml, embedded labels, table is PRODUIT);
+
+///$tab FAMILLE
+FAMILLE:
+LOAD
+    FAM_ID,
+    NOM               AS Famille
+FROM [$(vSource)EXAMEN_FAMILLE.xlsx]
+(ooxml, embedded labels, table is FAMILLE);
+
+///$tab PAYS
+// Résolution de la boucle : la table PAYS est chargée deux fois,
+// avec des noms de champs différents pour chacun de ses deux rôles.
+
+// Rôle 1 : pays où habite le client (relié à REGION)
+PAYS_CLIENT:
+LOAD
+    PAYS_ID           AS PAYS_CLIENT_ID,
+    NOM               AS [Pays client]
+FROM [$(vSource)EXAMEN_PAYS.xlsx]
+(ooxml, embedded labels, table is PAYS);
+
+// Rôle 2 : pays où le produit est fabriqué (relié à PRODUIT)
+PAYS_FABRICATION:
+LOAD
+    PAYS_ID           AS PAYS_FAB_ID,
+    NOM               AS [Pays fabrication]
+FROM [$(vSource)EXAMEN_PAYS.xlsx]
+(ooxml, embedded labels, table is PAYS);
+
+///$tab REGION
+REGION:
+LOAD
+    REG_ID,
+    NOM               AS [Région client],
+    PAYS_ID           AS PAYS_CLIENT_ID
+FROM [$(vSource)EXAMEN_REGION.xlsx]
+(ooxml, embedded labels, table is REGION);
+
+///$tab COULEUR
+COULEUR:
+LOAD
+    COUL_ID,
+    NOM               AS Couleur
+FROM [$(vSource)EXAMEN_COULEUR.xlsx]
+(ooxml, embedded labels, table is COULEUR);
+
+///$tab EMPLOYE
+// EMP_ID fait référence au champ VENDEUR de la table CLIENT
+EMPLOYE:
+LOAD
+    EMP_ID            AS VENDEUR,
+    PNOM & ' ' & NOM  AS Employé,
+    NOM               AS EMP_NOM,
+    PNOM              AS EMP_PNOM,
+    Date(NAISS)       AS EMP_NAISS,
+    ADR               AS EMP_ADR,
+    CP                AS EMP_CP,
+    VILLE             AS EMP_VILLE,
+    TEL               AS EMP_TEL,
+    QUAL_ID,
+    Date(ENT)         AS EMP_ENTREE,
+    EVAL              AS EMP_EVAL,
+    SEX               AS EMP_SEXE
+FROM [$(vSource)EXAMEN_EMPLOYE.xlsx]
+(ooxml, embedded labels, table is EMPLOYE);
+
+///$tab QUALITE
+QUALITE:
+LOAD
+    QUAL_ID,
+    NOM               AS Qualification
+FROM [$(vSource)EXAMEN_QUALITE.xlsx]
+(ooxml, embedded labels, table is QUAL);
